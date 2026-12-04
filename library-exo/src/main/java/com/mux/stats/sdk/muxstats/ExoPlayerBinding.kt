@@ -195,9 +195,9 @@ private class MuxAnalyticsListener(
     }
   }
 
-  // for this case "best" means that it prioritizes bitrates declared in a HLS/DASH manifest
-  // over one derived from a container or segment (per our product docs). For HLS and DASH, the peak
-  // is bandwidth (BANDWIDTH or 'bandwidth') is used. AVERAGE-BANDWIDTH is never considered
+  // for this case "best" means that it prioritizes peak bitrates declared in a HLS/DASH manifest
+  // over one derived from a container or segment (per our product docs). progressive streams use
+  // Format.bitrate, which is container/implmenetation-specific but for mp4 it's peak bitrate
   private val Format.bestBitrate: Int get() {
     val chosenBitrate = if (peakBitrate != NO_VALUE) {
       peakBitrate
