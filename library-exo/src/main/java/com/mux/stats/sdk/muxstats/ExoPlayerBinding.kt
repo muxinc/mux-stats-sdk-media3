@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.annotation.OptIn
 import androidx.media3.common.C
 import androidx.media3.common.Format
+import androidx.media3.common.Format.NO_VALUE
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.MimeTypes
@@ -180,7 +181,7 @@ private class MuxAnalyticsListener(
     //  format multiple times over the course of a View. These aren't really rendition changes, and
     //  are not abr-related so we ignore them in this case
     if (shouldReportVideoFormat(eventTime, format)) {
-      val cleanBitrate = format.bitrate.takeIf { it >= 0 } ?: 0
+      val cleanBitrate = format.bestBitrate
       val cleanFrameRate = format.frameRate.takeIf { it >= 0 } ?: 0F
 
       collector.renditionChange(
@@ -192,6 +193,19 @@ private class MuxAnalyticsListener(
 
       this.lastVideoFormat = format
     }
+  }
+
+  // for this case "best" means that it prioritizes peak bitrates declared in a HLS/DASH manifest
+  // over one derived from a container or segment (per our product docs). progressive streams use
+  // Format.bitrate, which is container/implmenetation-specific but for mp4 it's peak bitrate
+  private val Format.bestBitrate: Int get() {
+    val chosenBitrate = if (peakBitrate != NO_VALUE) {
+      peakBitrate
+    } else {
+      bitrate
+    }
+
+    return chosenBitrate.takeIf { it >= 0 } ?: 0
   }
 
   override fun onTracksChanged(eventTime: AnalyticsListener.EventTime, tracks: Tracks) {
